@@ -32,8 +32,10 @@ EVAL_EPISODES_PERIODIC: int = 10
 TEST_EPISODES: int = 100
 TEST_SEEDS: list[int] = list(range(1000, 1100))
 
-WANDB_PROJECT: str = os.environ.get("WANDB_PROJECT", "cmps458-assignment4")
-WANDB_ENTITY: str | None = os.environ.get("WANDB_ENTITY") or None
+WANDB_PROJECT: str = os.environ.get("WANDB_PROJECT", "Assignment-4RL")
+WANDB_ENTITY: str | None = (
+    os.environ.get("WANDB_ENTITY", "ziadabdelraouff-cairo-university") or None
+)
 
 WANDB_METRIC_KEYS: dict[str, str] = {
     "episode_reward": "train/episode_reward",
