@@ -1,0 +1,24 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Experiment tracking & caches
+wandb/
+.pytest_cache/
+
+# IDEs
+.vscode/
+.idea/
+
+# Temporary / intermediate checkpoints
+*.tmp
+checkpoints/*_last.pt
+
+# OS cruft
+.DS_Store
+Thumbs.db

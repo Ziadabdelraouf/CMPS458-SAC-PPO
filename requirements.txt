@@ -1,0 +1,8 @@
+torch
+gymnasium[classic-control]
+moviepy
+imageio-ffmpeg
+wandb
+numpy
+pandas
+matplotlib
