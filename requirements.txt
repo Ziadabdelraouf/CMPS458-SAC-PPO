@@ -6,3 +6,5 @@ wandb
 numpy
 pandas
 matplotlib
+torchrl
+tqdm
