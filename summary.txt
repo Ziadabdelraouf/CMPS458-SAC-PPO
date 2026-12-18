@@ -19,3 +19,34 @@ MountainCar-v0:
   best_eval_reward : -109.90
   best params      : gamma=0.9, lr=1e-3
   checkpoint       : checkpoints/ppo_MountainCar-v0_g0.9_lr1e-3_best.pt (step=185000)
+
+
+
+=== A2C Summary ===
+CartPole-v1     | g=0.5 | lr=1e-3  | best_eval= 488.70 | time= 187.0s
+CartPole-v1     | g=0.5 | lr=1e-4  | best_eval= 387.40 | time= 138.0s
+CartPole-v1     | g=0.5 | lr=1e-5  | best_eval=  99.40 | time= 124.8s
+CartPole-v1     | g=0.7 | lr=1e-3  | best_eval= 500.00 | time= 123.0s
+CartPole-v1     | g=0.7 | lr=1e-4  | best_eval= 500.00 | time= 137.2s
+CartPole-v1     | g=0.7 | lr=1e-5  | best_eval= 116.80 | time= 106.7s
+CartPole-v1     | g=0.9 | lr=1e-3  | best_eval= 500.00 | time= 141.4s
+CartPole-v1     | g=0.9 | lr=1e-4  | best_eval= 401.50 | time= 115.0s
+CartPole-v1     | g=0.9 | lr=1e-5  | best_eval= 491.10 | time= 147.1s
+Acrobot-v1      | g=0.5 | lr=1e-3  | best_eval=-500.00 | time= 239.1s
+Acrobot-v1      | g=0.5 | lr=1e-4  | best_eval= -76.00 | time= 197.0s
+Acrobot-v1      | g=0.5 | lr=1e-5  | best_eval=-458.10 | time= 261.9s
+Acrobot-v1      | g=0.7 | lr=1e-3  | best_eval=-500.00 | time= 262.8s
+Acrobot-v1      | g=0.7 | lr=1e-4  | best_eval=-109.10 | time= 249.6s
+Acrobot-v1      | g=0.7 | lr=1e-5  | best_eval=-201.80 | time= 226.6s
+Acrobot-v1      | g=0.9 | lr=1e-3  | best_eval=-209.90 | time= 235.4s
+Acrobot-v1      | g=0.9 | lr=1e-4  | best_eval= -76.40 | time= 169.0s
+Acrobot-v1      | g=0.9 | lr=1e-5  | best_eval= -76.10 | time= 178.0s
+MountainCar-v0  | g=0.5 | lr=1e-3  | best_eval=-193.00 | time= 228.3s
+MountainCar-v0  | g=0.5 | lr=1e-4  | best_eval=-128.60 | time= 215.9s
+MountainCar-v0  | g=0.5 | lr=1e-5  | best_eval=-140.00 | time= 216.6s
+MountainCar-v0  | g=0.7 | lr=1e-3  | best_eval=-200.00 | time= 226.9s
+MountainCar-v0  | g=0.7 | lr=1e-4  | best_eval=-140.50 | time= 221.8s
+MountainCar-v0  | g=0.7 | lr=1e-5  | best_eval=-136.50 | time= 216.3s
+MountainCar-v0  | g=0.9 | lr=1e-3  | best_eval=-200.00 | time= 245.2s
+MountainCar-v0  | g=0.9 | lr=1e-4  | best_eval=-106.00 | time= 229.1s
+MountainCar-v0  | g=0.9 | lr=1e-5  | best_eval=-150.60 | time= 243.0s
