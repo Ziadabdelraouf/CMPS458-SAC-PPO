@@ -1,4 +1,4 @@
-"""Standalone TorchRL A2C training, sweep, and evaluation entrypoint."""
+"""Standalone vanilla pure-PyTorch A2C training, sweep, and evaluation entrypoint."""
 
 from __future__ import annotations
 
@@ -7,59 +7,57 @@ from collections import deque
 from pathlib import Path
 import time
 from typing import Any
-import warnings
 
 import numpy as np
 import torch
+from torch import nn
+from torch.distributions import Categorical
 
 import config
 from a2c.model import (
-    build_a2c_modules,
-    build_a2c_objectives,
+    build_a2c_networks,
     get_device,
     load_policy_fn,
-    make_torchrl_env,
     save_checkpoint,
 )
-from utils.seeding import set_seed
+from utils.seeding import make_env, set_seed
 from utils.wandb_logger import WandbLogger
 
 
 def evaluate_policy(
-    eval_env: Any,
-    policy_module: Any,
+    env_id: str,
+    actor: nn.Module,
+    device: torch.device,
     num_episodes: int = config.EVAL_EPISODES_PERIODIC,
-    max_steps: int = 1000,
     seed_offset: int = 2000,
 ) -> tuple[float, float]:
-    """Run deterministic TorchRL rollouts and return (mean_reward, mean_duration)."""
-    from torchrl.envs.utils import ExplorationType, set_exploration_type
-
+    """Run deterministic Gymnasium rollouts and return (mean_reward, mean_duration)."""
+    eval_env = make_env(env_id)
+    was_training = actor.training
+    actor.eval()
     rewards: list[float] = []
     durations: list[int] = []
-    with set_exploration_type(ExplorationType.DETERMINISTIC), torch.no_grad():
-        for ep in range(num_episodes):
-            eval_env.set_seed(seed_offset + ep)
-            rollout = eval_env.rollout(max_steps, policy_module, break_when_any_done=True)
-            rewards.append(float(rollout["next", "reward"].sum().item()))
-            durations.append(int(rollout.batch_size[0]))
+    try:
+        with torch.no_grad():
+            for ep in range(num_episodes):
+                obs, _ = eval_env.reset(seed=seed_offset + ep)
+                ep_reward = 0.0
+                ep_steps = 0
+                done = False
+                while not done:
+                    obs_t = torch.as_tensor(obs, dtype=torch.float32, device=device)
+                    action = int(torch.argmax(actor(obs_t), dim=-1).item())
+                    obs, reward, terminated, truncated, _ = eval_env.step(action)
+                    ep_reward += float(reward)
+                    ep_steps += 1
+                    done = terminated or truncated
+                rewards.append(ep_reward)
+                durations.append(ep_steps)
+    finally:
+        actor.train(was_training)
+        eval_env.close()
 
     return float(np.mean(rewards)), float(np.mean(durations))
-
-
-def _extract_completed_episodes(tensordict_data: Any) -> list[tuple[float, int]]:
-    """Extract (episode_reward, episode_length) pairs from a collected TorchRL batch."""
-    done_mask = tensordict_data["next", "done"].squeeze(-1).bool()
-    done_indices = torch.nonzero(done_mask, as_tuple=False).reshape(-1).tolist()
-    if not done_indices:
-        return []
-
-    ep_rewards = tensordict_data["next", "episode_reward"].reshape(-1)
-    ep_lengths = tensordict_data["next", "step_count"].reshape(-1)
-    return [
-        (float(ep_rewards[idx].item()), int(ep_lengths[idx].item()))
-        for idx in done_indices
-    ]
 
 
 def train_single(
@@ -68,72 +66,30 @@ def train_single(
     lr: float,
     seed: int,
     total_frames: int,
-    frames_per_batch: int = 50,
-    num_cells: int = 256,
-    lmbda: float = 0.95,
+    frames_per_batch: int = 16,
+    num_cells: int = 128,
     entropy_coef: float = 1e-2,
-    critic_coef: float = 1.0,
-    max_grad_norm: float = 1.0,
-    no_lr_decay: bool = False,
+    max_grad_norm: float = 0.5,
     tags: list[str] | None = None,
     use_wandb: bool = True,
     device: torch.device | None = None,
 ) -> dict[str, Any]:
-    """Train a single TorchRL A2C agent and return its run summary."""
-    try:
-        from torchrl.collectors import Collector
-    except ImportError:
-        from torchrl.collectors import SyncDataCollector as Collector
+    """Train a single vanilla discrete A2C agent (1-step TD advantage, separate actor/critic optimizers)."""
     from tqdm import tqdm
 
-    warnings.filterwarnings("ignore")
     config.ensure_dirs()
     set_seed(seed)
     device = device or get_device()
 
-    env, obs_norm = make_torchrl_env(env_id=env_id, device=device, seed=seed)
-    eval_env, _ = make_torchrl_env(
-        env_id=env_id,
-        device=device,
-        seed=seed + 1000,
-        obs_loc=obs_norm.loc,
-        obs_scale=obs_norm.scale,
-        check_specs=False,
-    )
+    env = make_env(env_id, seed=seed)
+    obs_dim = int(env.observation_space.shape[0])
+    act_dim = int(env.action_space.n)
 
-    policy_module, value_module = build_a2c_modules(
-        env, num_cells=num_cells, device=device
+    actor, critic = build_a2c_networks(
+        obs_dim=obs_dim, act_dim=act_dim, num_cells=num_cells, device=device
     )
-    advantage_module, loss_module = build_a2c_objectives(
-        policy_module=policy_module,
-        value_module=value_module,
-        gamma=gamma,
-        lmbda=lmbda,
-        entropy_eps=entropy_coef,
-        critic_coeff=critic_coef,
-        device=device,
-    )
-
-    obs_dim = int(env.observation_spec["observation"].shape[-1])
-    space = getattr(env.action_spec, "space", None)
-    act_dim = int(space.n if hasattr(space, "n") else env.action_spec.n)
-
-    collector = Collector(
-        env,
-        policy_module,
-        frames_per_batch=frames_per_batch,
-        total_frames=total_frames,
-        split_trajs=False,
-        device=device,
-    )
-
-    optim = torch.optim.Adam(loss_module.parameters(), lr=lr)
-    num_batches = max(1, total_frames // frames_per_batch)
-    scheduler = (
-        None
-        if no_lr_decay
-        else torch.optim.lr_scheduler.CosineAnnealingLR(optim, num_batches, 0.0)
-    )
+    actor_optim = torch.optim.Adam(actor.parameters(), lr=lr)
+    critic_optim = torch.optim.Adam(critic.parameters(), lr=lr)
 
     logger = WandbLogger(
         algo="a2c",
@@ -146,11 +102,8 @@ def train_single(
             "total_frames": total_frames,
             "frames_per_batch": frames_per_batch,
             "num_cells": num_cells,
-            "lmbda": lmbda,
             "entropy_coef": entropy_coef,
-            "critic_coef": critic_coef,
             "max_grad_norm": max_grad_norm,
-            "lr_decay": not no_lr_decay,
         },
         enabled=use_wandb,
     )
@@ -164,51 +117,114 @@ def train_single(
     entropy_losses: list[float] = []
     episode_count = 0
     total_steps = 0
+    ep_reward = 0.0
+    ep_length = 0
     log_interval_steps = 1000
     next_log_step = min(log_interval_steps, total_frames)
     next_eval_step = min(config.EVAL_INTERVAL_STEPS, total_frames)
     start_time = time.perf_counter()
 
-    pbar = tqdm(total=total_frames, desc=f"A2C {env_id} g={gamma} lr={config.format_lr(lr)}")
+    obs, _ = env.reset(seed=seed)
+    pbar = tqdm(
+        total=total_frames, desc=f"A2C {env_id} g={gamma} lr={config.format_lr(lr)}"
+    )
     try:
-        for tensordict_data in collector:
+        while total_steps < total_frames:
+            batch_limit = min(frames_per_batch, total_frames - total_steps)
+            obs_list: list[np.ndarray] = []
+            actions_list: list[int] = []
+            next_obs_list: list[np.ndarray] = []
+            rewards_list: list[float] = []
+            terminateds_list: list[float] = []
+
             with torch.no_grad():
-                advantage_module(tensordict_data)
+                for _ in range(batch_limit):
+                    obs_t = torch.as_tensor(obs, dtype=torch.float32, device=device)
+                    dist = Categorical(logits=actor(obs_t))
+                    action = int(dist.sample().item())
 
-            loss_vals = loss_module(tensordict_data)
-            loss_value = loss_vals["loss_objective"] + loss_vals["loss_critic"]
-            has_entropy = "loss_entropy" in loss_vals.keys()
-            if has_entropy:
-                loss_value = loss_value + loss_vals["loss_entropy"]
+                    next_obs, reward, terminated, truncated, _ = env.step(action)
 
-            optim.zero_grad()
-            loss_value.backward()
-            torch.nn.utils.clip_grad_norm_(loss_module.parameters(), max_grad_norm)
-            optim.step()
+                    obs_list.append(np.array(obs, dtype=np.float32, copy=True))
+                    actions_list.append(action)
+                    next_obs_list.append(np.array(next_obs, dtype=np.float32, copy=True))
+                    rewards_list.append(float(reward))
+                    terminateds_list.append(1.0 if terminated else 0.0)
 
-            actor_losses.append(float(loss_vals["loss_objective"].detach().item()))
-            critic_losses.append(float(loss_vals["loss_critic"].detach().item()))
-            entropy_losses.append(
-                float(loss_vals["loss_entropy"].detach().item()) if has_entropy else 0.0
+                    total_steps += 1
+                    ep_reward += float(reward)
+                    ep_length += 1
+                    obs = next_obs
+
+                    if terminated or truncated:
+                        episode_count += 1
+                        recent_rewards.append(ep_reward)
+                        moving_avg_20 = float(np.mean(recent_rewards))
+                        wall_time_sec = time.perf_counter() - start_time
+                        logger.log_episode(
+                            episode=episode_count,
+                            reward=ep_reward,
+                            length=ep_length,
+                            moving_avg_20=moving_avg_20,
+                            total_steps=total_steps,
+                            wall_time_sec=wall_time_sec,
+                        )
+                        ep_reward = 0.0
+                        ep_length = 0
+                        obs, _ = env.reset()
+
+            obs_batch = torch.as_tensor(
+                np.asarray(obs_list, dtype=np.float32), device=device
+            )
+            actions_t = torch.as_tensor(actions_list, dtype=torch.long, device=device)
+            next_obs_batch = torch.as_tensor(
+                np.asarray(next_obs_list, dtype=np.float32), device=device
+            )
+            rewards_t = torch.as_tensor(
+                rewards_list, dtype=torch.float32, device=device
+            )
+            terminateds_t = torch.as_tensor(
+                terminateds_list, dtype=torch.float32, device=device
             )
 
-            batch_steps = int(tensordict_data.numel())
-            total_steps += batch_steps
-            pbar.update(batch_steps)
-            wall_time_sec = time.perf_counter() - start_time
+            # 1-step TD advantage: A(s, a) = r + gamma * (1 - terminated) * V(s') - V(s)
+            # Bootstraps across time-limit truncations, zeros only on true terminations.
+            values_t = critic(obs_batch).squeeze(-1)
+            with torch.no_grad():
+                next_values = critic(next_obs_batch).squeeze(-1)
+                td_target = rewards_t + gamma * (1.0 - terminateds_t) * next_values
 
-            for ep_reward, ep_length in _extract_completed_episodes(tensordict_data):
-                episode_count += 1
-                recent_rewards.append(ep_reward)
-                moving_avg_20 = float(np.mean(recent_rewards))
-                logger.log_episode(
-                    episode=episode_count,
-                    reward=ep_reward,
-                    length=ep_length,
-                    moving_avg_20=moving_avg_20,
-                    total_steps=total_steps,
-                    wall_time_sec=wall_time_sec,
-                )
+            advantage = td_target - values_t
+
+            # Critic update (CMP615 Slides 15-16): L_critic = 0.5 * E[A^2]
+            critic_loss = 0.5 * advantage.pow(2).mean()
+            critic_optim.zero_grad()
+            critic_loss.backward()
+            if max_grad_norm > 0:
+                torch.nn.utils.clip_grad_norm_(critic.parameters(), max_grad_norm)
+            critic_optim.step()
+
+            # Actor update (CMP615 Slides 15-16 & refs.md): L_actor = -E[log pi(a|s) * stop_grad(A)]
+            dist = Categorical(logits=actor(obs_batch))
+            log_probs_t = dist.log_prob(actions_t)
+            entropies_t = dist.entropy()
+            actor_loss = -(log_probs_t * advantage.detach()).mean()
+            entropy_loss = -entropies_t.mean()
+            actor_total_loss = (
+                actor_loss + entropy_coef * entropy_loss
+                if entropy_coef != 0.0
+                else actor_loss
+            )
+            actor_optim.zero_grad()
+            actor_total_loss.backward()
+            if max_grad_norm > 0:
+                torch.nn.utils.clip_grad_norm_(actor.parameters(), max_grad_norm)
+            actor_optim.step()
+
+            actor_losses.append(float(actor_loss.detach().item()))
+            critic_losses.append(float(critic_loss.detach().item()))
+            entropy_losses.append(float(entropy_loss.detach().item()))
+            pbar.update(batch_limit)
 
             if total_steps >= next_log_step or total_steps >= total_frames:
                 logger.log_update(
@@ -216,7 +232,7 @@ def train_single(
                         "actor_loss": float(np.mean(actor_losses)),
                         "critic_loss": float(np.mean(critic_losses)),
                         "entropy_loss": float(np.mean(entropy_losses)),
-                        "lr": float(optim.param_groups[0]["lr"]),
+                        "lr": float(actor_optim.param_groups[0]["lr"]),
                     },
                     total_steps=total_steps,
                 )
@@ -228,8 +244,9 @@ def train_single(
 
             if total_steps >= next_eval_step or total_steps >= total_frames:
                 mean_eval_reward, mean_eval_duration = evaluate_policy(
-                    eval_env=eval_env,
-                    policy_module=policy_module,
+                    env_id=env_id,
+                    actor=actor,
+                    device=device,
                 )
                 logger.log_eval(
                     mean_reward=mean_eval_reward,
@@ -240,9 +257,8 @@ def train_single(
                     best_eval_reward = mean_eval_reward
                     saved_ckpt_path = save_checkpoint(
                         best_ckpt_path,
-                        policy_module=policy_module,
-                        value_module=value_module,
-                        obs_norm=obs_norm,
+                        actor=actor,
+                        critic=critic,
                         meta={
                             "algo": "a2c",
                             "env_id": env_id,
@@ -263,13 +279,8 @@ def train_single(
                     eval_rew=f"{mean_eval_reward:.1f}",
                     best=f"{best_eval_reward:.1f}",
                 )
-
-            if scheduler is not None:
-                scheduler.step()
     finally:
         pbar.close()
-        collector.shutdown()
-        eval_env.close()
         env.close()
 
     total_wall_time = time.perf_counter() - start_time
@@ -314,8 +325,8 @@ def run_eval_only(env_id: str, checkpoint: str, device: torch.device) -> None:
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse CLI arguments for TorchRL A2C training and evaluation."""
-    parser = argparse.ArgumentParser(description="Standalone TorchRL A2C runner")
+    """Parse CLI arguments for vanilla pure-PyTorch A2C training and evaluation."""
+    parser = argparse.ArgumentParser(description="Standalone vanilla PyTorch A2C runner")
     parser.add_argument("--env", default="CartPole-v1", choices=config.ENVS)
     parser.add_argument("--all-envs", action="store_true")
     parser.add_argument("--gamma", type=float, default=0.9)
@@ -325,13 +336,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--sweep", action="store_true")
     parser.add_argument("--tag", type=str, default=None)
     parser.add_argument("--no-wandb", action="store_true")
-    parser.add_argument("--frames-per-batch", type=int, default=50)
-    parser.add_argument("--num-cells", type=int, default=256)
-    parser.add_argument("--lmbda", type=float, default=0.95)
+    parser.add_argument("--frames-per-batch", type=int, default=16)
+    parser.add_argument("--num-cells", type=int, default=128)
     parser.add_argument("--entropy-coef", type=float, default=1e-2)
-    parser.add_argument("--critic-coef", type=float, default=1.0)
-    parser.add_argument("--max-grad-norm", type=float, default=1.0)
-    parser.add_argument("--no-lr-decay", action="store_true")
+    parser.add_argument("--max-grad-norm", type=float, default=0.5)
     parser.add_argument("--eval-only", action="store_true")
     parser.add_argument("--checkpoint", type=str, default=None)
     return parser.parse_args()
@@ -364,11 +372,8 @@ def main() -> None:
                 total_frames=total_frames,
                 frames_per_batch=args.frames_per_batch,
                 num_cells=args.num_cells,
-                lmbda=args.lmbda,
                 entropy_coef=args.entropy_coef,
-                critic_coef=args.critic_coef,
                 max_grad_norm=args.max_grad_norm,
-                no_lr_decay=args.no_lr_decay,
                 tags=tags,
                 use_wandb=not args.no_wandb,
                 device=device,
