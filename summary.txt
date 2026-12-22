@@ -1,0 +1,68 @@
+=== PPO Summary ===
+CartPole-v1     | g=0.5 | lr=1e-3  | best_eval= 272.20 | time= 162.9s
+CartPole-v1     | g=0.5 | lr=1e-4  | best_eval= 500.00 | time= 185.0s
+CartPole-v1     | g=0.5 | lr=1e-5  | best_eval= 459.90 | time= 171.0s
+CartPole-v1     | g=0.7 | lr=1e-3  | best_eval= 494.10 | time= 150.4s
+CartPole-v1     | g=0.7 | lr=1e-4  | best_eval= 482.20 | time= 170.2s
+CartPole-v1     | g=0.7 | lr=1e-5  | best_eval= 500.00 | time= 172.0s
+CartPole-v1     | g=0.9 | lr=1e-3  | best_eval= 500.00 | time= 164.0s
+CartPole-v1     | g=0.9 | lr=1e-4  | best_eval= 500.00 | time= 179.0s
+CartPole-v1     | g=0.9 | lr=1e-5  | best_eval= 500.00 | time= 173.9s
+Acrobot-v1      | g=0.5 | lr=1e-3  | best_eval=-500.00 | time= 267.7s
+Acrobot-v1      | g=0.5 | lr=1e-4  | best_eval=-240.10 | time= 290.6s
+Acrobot-v1      | g=0.5 | lr=1e-5  | best_eval= -76.60 | time= 299.0s
+Acrobot-v1      | g=0.7 | lr=1e-3  | best_eval= -93.00 | time= 235.4s
+Acrobot-v1      | g=0.7 | lr=1e-4  | best_eval=-500.00 | time= 303.0s
+Acrobot-v1      | g=0.7 | lr=1e-5  | best_eval=-500.00 | time= 309.1s
+Acrobot-v1      | g=0.9 | lr=1e-3  | best_eval= -97.80 | time= 252.4s
+Acrobot-v1      | g=0.9 | lr=1e-4  | best_eval=-480.10 | time= 326.5s
+Acrobot-v1      | g=0.9 | lr=1e-5  | best_eval=-152.70 | time= 275.7s
+MountainCar-v0  | g=0.5 | lr=1e-3  | best_eval=-200.00 | time= 316.3s
+MountainCar-v0  | g=0.5 | lr=1e-4  | best_eval=-200.00 | time= 320.6s
+MountainCar-v0  | g=0.5 | lr=1e-5  | best_eval=-200.00 | time= 330.2s
+MountainCar-v0  | g=0.7 | lr=1e-3  | best_eval=-200.00 | time= 322.9s
+MountainCar-v0  | g=0.7 | lr=1e-4  | best_eval=-200.00 | time= 333.8s
+MountainCar-v0  | g=0.7 | lr=1e-5  | best_eval=-200.00 | time= 333.8s
+MountainCar-v0  | g=0.9 | lr=1e-3  | best_eval=-200.00 | time= 319.8s
+MountainCar-v0  | g=0.9 | lr=1e-4  | best_eval=-200.00 | time= 334.5s
+MountainCar-v0  | g=0.9 | lr=1e-5  | best_eval=-200.00 | time= 336.6s
+
+best: 
+cartpole -> gamma=0.5, lr=1e-4
+Acrobot -> gamma=0.5, lr=1e-5
+MountainCar -> gamma=0.5, lr=1e-3
+
+=== A2C Summary ===
+CartPole-v1     | g=0.5 | lr=1e-3  | best_eval= 500.00 | time=  94.4s
+CartPole-v1     | g=0.5 | lr=1e-4  | best_eval= 500.00 | time=  64.2s
+CartPole-v1     | g=0.5 | lr=1e-5  | best_eval=  44.90 | time=  51.8s
+CartPole-v1     | g=0.7 | lr=1e-3  | best_eval= 463.30 | time= 167.6s
+CartPole-v1     | g=0.7 | lr=1e-4  | best_eval= 486.70 | time= 181.6s
+CartPole-v1     | g=0.7 | lr=1e-5  | best_eval=  18.30 | time= 124.2s
+CartPole-v1     | g=0.9 | lr=1e-3  | best_eval= 500.00 | time= 133.8s
+CartPole-v1     | g=0.9 | lr=1e-4  | best_eval= 500.00 | time= 109.2s
+CartPole-v1     | g=0.9 | lr=1e-5  | best_eval=  18.30 | time=  92.9s
+Acrobot-v1      | g=0.5 | lr=1e-3  | best_eval=-429.00 | time= 203.7s
+Acrobot-v1      | g=0.5 | lr=1e-4  | best_eval=-500.00 | time= 199.3s
+Acrobot-v1      | g=0.5 | lr=1e-5  | best_eval=-500.00 | time= 203.8s
+Acrobot-v1      | g=0.7 | lr=1e-3  | best_eval=-109.10 | time= 205.5s
+Acrobot-v1      | g=0.7 | lr=1e-4  | best_eval=-475.60 | time= 184.4s
+Acrobot-v1      | g=0.7 | lr=1e-5  | best_eval=-444.00 | time= 181.0s
+Acrobot-v1      | g=0.9 | lr=1e-3  | best_eval=-184.90 | time= 196.7s
+Acrobot-v1      | g=0.9 | lr=1e-4  | best_eval=-303.40 | time= 201.3s
+Acrobot-v1      | g=0.9 | lr=1e-5  | best_eval=-500.00 | time= 200.3s
+MountainCar-v0  | g=0.5 | lr=1e-3  | best_eval=-200.00 | time= 205.1s
+MountainCar-v0  | g=0.5 | lr=1e-4  | best_eval=-200.00 | time= 205.3s
+MountainCar-v0  | g=0.5 | lr=1e-5  | best_eval=-200.00 | time= 204.4s
+MountainCar-v0  | g=0.7 | lr=1e-3  | best_eval=-200.00 | time= 205.4s
+MountainCar-v0  | g=0.7 | lr=1e-4  | best_eval=-200.00 | time= 205.4s
+MountainCar-v0  | g=0.7 | lr=1e-5  | best_eval=-200.00 | time= 204.6s
+MountainCar-v0  | g=0.9 | lr=1e-3  | best_eval=-200.00 | time= 205.4s
+MountainCar-v0  | g=0.9 | lr=1e-4  | best_eval=-200.00 | time= 206.0s
+MountainCar-v0  | g=0.9 | lr=1e-5  | best_eval=-200.00 | time= 203.9s
+
+
+best : 
+CartPole gamma=0.9, lr=1e-4 	
+acrobot gamma=0.7, lr=1e-3
+MountainCar gamma=0.9, lr=1e-3
