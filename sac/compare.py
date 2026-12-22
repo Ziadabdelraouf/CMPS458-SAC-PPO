@@ -11,8 +11,8 @@ from sac.train import write_csv
 # Baseline configurations
 
 BASELINES = {
-    'ppo': {'CartPole-v1': (0.9, 1e-4), 'Acrobot-v1': (0.9, 1e-4), 'MountainCar-v0': (0.9, 1e-3)},
-    'a2c': {'CartPole-v1': (0.9, 1e-3), 'Acrobot-v1': (0.5, 1e-4), 'MountainCar-v0': (0.9, 1e-4)},
+    'ppo': {'CartPole-v1': (0.9, 1e-3), 'Acrobot-v1': (0.7, 1e-3), 'MountainCar-v0': (0.5, 1e-3)},
+    'a2c': {'CartPole-v1': (0.9, 1e-4), 'Acrobot-v1': (0.7, 1e-3), 'MountainCar-v0': (0.9, 1e-3)},
 }
 
 
