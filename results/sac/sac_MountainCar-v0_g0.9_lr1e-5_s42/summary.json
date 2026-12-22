@@ -1,0 +1,28 @@
+{
+  "env_id": "MountainCar-v0",
+  "gamma": 0.9,
+  "lr": 1e-05,
+  "seed": 42,
+  "total_steps": 200000,
+  "best_eval_reward": -184.3,
+  "best_step": 5000,
+  "mean_last_20_reward": -200.0,
+  "wall_time_sec": 991.7383291999868,
+  "checkpoint": "checkpoints\\sac_MountainCar-v0_g0.9_lr1e-5_best.pt",
+  "run_name": "sac_MountainCar-v0_g0.9_lr1e-5_s42",
+  "settings": {
+    "total_frames": 200000,
+    "num_cells": 128,
+    "batch_size": 128,
+    "buffer_size": 100000,
+    "warmup": 1000,
+    "update_every": 4,
+    "gradient_steps": 1,
+    "tau": 0.005,
+    "initial_alpha": 0.2,
+    "target_entropy_ratio": 0.5,
+    "auto_alpha": true,
+    "device": "cpu",
+    "normalization_steps": 1000
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "env_id": "CartPole-v1",
+  "gamma": 0.7,
+  "lr": 1e-05,
+  "seed": 42,
+  "total_steps": 100000,
+  "best_eval_reward": 463.3,
+  "best_step": 70000,
+  "mean_last_20_reward": 109.45,
+  "wall_time_sec": 175.40608770001563,
+  "checkpoint": "checkpoints\\sac_CartPole-v1_g0.7_lr1e-5_best.pt",
+  "run_name": "sac_CartPole-v1_g0.7_lr1e-5_s42",
+  "settings": {
+    "total_frames": 100000,
+    "num_cells": 128,
+    "batch_size": 128,
+    "buffer_size": 100000,
+    "warmup": 1000,
+    "update_every": 4,
+    "gradient_steps": 1,
+    "tau": 0.005,
+    "initial_alpha": 0.2,
+    "target_entropy_ratio": 0.5,
+    "auto_alpha": true,
+    "device": "cpu",
+    "normalization_steps": 1000
+  }
+}
