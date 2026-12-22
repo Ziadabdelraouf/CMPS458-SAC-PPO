@@ -70,7 +70,6 @@ def compute_gae_and_returns(
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Compute GAE-Lambda advantages and discounted rewards-to-go targets.
 
-    Matches Algorithm 1 Steps 4-5 in refs.md / ppo.pdf (Slide 61):
     - Bootstraps V(s_{t+1}) across time-limit truncations and batch cutoffs.
     - Zeros bootstrap only on true environment terminations.
     - Resets both GAE and rewards-to-go recursions at any episode boundary.
@@ -157,7 +156,6 @@ def train_single(
     use_wandb: bool = True,
     device: torch.device | None = None,
 ) -> dict[str, Any]:
-    """Train a single pure-PyTorch PPO-Clip agent matching Spinning Up & lecture slides."""
     from tqdm import tqdm
 
     config.ensure_dirs()

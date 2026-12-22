@@ -1,0 +1,9 @@
+Names: 
+Ziad Abdelraouf  1230040
+Karim tarek abdalla 1230226
+
+Github Link:
+https://github.com/Ziadabdelraouf/CMPS458-SAC-PPO
+
+Wandb: 
+https://wandb.ai/ziadabdelraouff-cairo-university/Assignment-4RL

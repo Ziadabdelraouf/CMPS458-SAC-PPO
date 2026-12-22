@@ -196,7 +196,6 @@ def train_single(
 
             advantage = td_target - values_t
 
-            # Critic update (CMP615 Slides 15-16): L_critic = 0.5 * E[A^2]
             critic_loss = 0.5 * advantage.pow(2).mean()
             critic_optim.zero_grad()
             critic_loss.backward()
@@ -204,7 +203,6 @@ def train_single(
                 torch.nn.utils.clip_grad_norm_(critic.parameters(), max_grad_norm)
             critic_optim.step()
 
-            # Actor update (CMP615 Slides 15-16 & refs.md): L_actor = -E[log pi(a|s) * stop_grad(A)]
             dist = Categorical(logits=actor(obs_batch))
             log_probs_t = dist.log_prob(actions_t)
             entropies_t = dist.entropy()
