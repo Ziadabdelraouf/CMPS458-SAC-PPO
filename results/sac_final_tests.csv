@@ -1,0 +1,4 @@
+env_id,gamma,lr,seed,best_eval_reward,best_step,wall_time_sec,checkpoint,episodes,mean_reward,std_reward,mean_duration,std_duration,min_duration,max_duration
+CartPole-v1,0.9,0.001,42,500.0,5000,142.44609690000652,checkpoints\sac_CartPole-v1_g0.9_lr1e-3_best.pt,100,500.0,0.0,500.0,0.0,500,500
+Acrobot-v1,0.5,1e-05,42,-476.5,40000,884.8549766000069,checkpoints\sac_Acrobot-v1_g0.5_lr1e-5_best.pt,100,-483.68,45.503380094230366,483.83,45.19890596021103,303,500
+MountainCar-v0,0.9,1e-05,42,-184.3,5000,991.7383291999868,checkpoints\sac_MountainCar-v0_g0.9_lr1e-5_best.pt,100,-178.49,23.32616342221755,178.49,23.32616342221755,144,200
